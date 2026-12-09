@@ -98,6 +98,7 @@ export function CommentSection({ parentId, parentType }: CommentSectionProps) {
             placeholder="Your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            maxLength={100}
             className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-gold transition-colors"
             required
           />
@@ -105,6 +106,7 @@ export function CommentSection({ parentId, parentType }: CommentSectionProps) {
             placeholder="Your message..."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            maxLength={2000}
             rows={4}
             className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-gold transition-colors resize-none"
             required

@@ -61,12 +61,16 @@ export function VisitorCounter() {
   // Load current count for display
   useEffect(() => {
     const loadCount = async () => {
-      const counterRef = doc(db, 'siteStats', 'visitorCounter');
-      const docSnap = await getDoc(counterRef);
-      
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        setVisitors(data.count || 0);
+      try {
+        const counterRef = doc(db, 'siteStats', 'visitorCounter');
+        const docSnap = await getDoc(counterRef);
+
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          setVisitors(data.count || 0);
+        }
+      } catch (error) {
+        console.error('Error loading visitor count:', error);
       }
       setLoading(false);
     };
