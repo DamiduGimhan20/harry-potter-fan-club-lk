@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Public fan site: anyone can read content, but visitors can only
+// like (+1), add views (+1), post comments, and bump the visit counter.
+// Creating/editing/deleting theories, blogs and characters is not allowed
+// from the website — do that in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function plusOne(field) {
+      return request.resource.data[field] == resource.data.get(field, 0) + 1;
+    }
+
+    function validComment() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'message', 'date', 'parentId', 'parentType'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.message is string && d.message.size() > 0 && d.message.size() <= 2000
+        && d.date == request.time;
+    }
+
+    match /theories/{theoryId} {
+      allow read: if true;
+      allow update: if onlyChanged(['likes']) && plusOne('likes');
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if validComment();
+      }
+    }
+
+    match /blogs/{blogId} {
+      allow read: if true;
+      allow update: if (onlyChanged(['likes']) && plusOne('likes'))
+                    || (onlyChanged(['views']) && plusOne('views'));
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if validComment();
+      }
+    }
+
+    match /characters/{characterId} {
+      allow read: if true;
+    }
+
+    match /spells/{spellId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'incantation', 'type', 'effect', 'notes', 'likes'])
+                    && request.resource.data.likes == 1;
+      allow update: if onlyChanged(['likes']) && plusOne('likes');
+    }
+
+    match /siteStats/visitorCounter {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['currentMonth', 'count', 'lastReset'])
+                    && request.resource.data.count == 1;
+      allow update: if (onlyChanged(['count']) && plusOne('count'))
+                    || (onlyChanged(['currentMonth', 'count', 'lastReset'])
+                        && request.resource.data.count == 1
+                        && request.resource.data.currentMonth is string);
+    }
+  }
+}

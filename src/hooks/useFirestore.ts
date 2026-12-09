@@ -24,6 +24,8 @@ export function useFirestore<T extends { id?: string }>(collectionName: string) 
         } as T;
       });
       setItems(data);
+    }, (error) => {
+      console.error(`Error loading ${collectionName}:`, error);
     });
 
     return () => unsub();
