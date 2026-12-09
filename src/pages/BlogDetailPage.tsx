@@ -1,64 +1,72 @@
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Eye, User, Calendar, Tag, Share2 } from 'lucide-react';
 import { useFirestore } from '../hooks/useFirestore';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { BlogPost } from '../types';
 import { MagicalParticles } from '../components/MagicalParticles';
 import { db } from '../firebase';
 import { doc, updateDoc, increment } from 'firebase/firestore';
 import { CommentSection } from '../components/CommentSection';
 import { ShareButtons } from '../components/ShareButtons';
+import { Loading, LoadError } from '../components/PageStatus';
+import { byNewest, optimizedImage } from '../lib/content';
 
 export function BlogDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { getSingle, items: allPosts } = useFirestore<BlogPost>('blogs');
   const [post, setPost] = useState<BlogPost | null>(null);
-  const [viewsIncremented, setViewsIncremented] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'notfound' | 'error'>('loading');
+  const countedViewFor = useRef<string | null>(null);
+  usePageMeta(post?.title, post?.content);
 
   useEffect(() => {
-    const fetchPost = async () => {
-      if (id) {
-        const data = await getSingle(id);
+    if (!id) return;
+    let cancelled = false;
+    setStatus('loading');
+    getSingle(id)
+      .then((data) => {
+        if (cancelled) return;
         setPost(data);
-      }
-    };
-    fetchPost();
+        setStatus(data ? 'ready' : 'notfound');
+      })
+      .catch((err) => {
+        console.error('Error loading article:', err);
+        if (!cancelled) setStatus('error');
+      });
+    return () => { cancelled = true; };
   }, [id, getSingle]);
 
-  // Auto-increment views when page loads (only once per visit)
+  // Count one view per article opened
+  const postId = post?.id;
   useEffect(() => {
-    if (post && !viewsIncremented) {
-      const incrementView = async () => {
-        try {
-          const postRef = doc(db, 'blogs', post.id);
-          await updateDoc(postRef, {
-            views: increment(1)
-          });
-          // Update local state to show +1 view immediately
-          setPost(prev => prev ? { ...prev, views: (prev.views || 0) + 1 } : null);
-        } catch (error) {
-          console.error('Error incrementing view:', error);
-        }
-        setViewsIncremented(true);
-      };
+    if (!postId || countedViewFor.current === postId) return;
+    countedViewFor.current = postId;
+    updateDoc(doc(db, 'blogs', postId), { views: increment(1) })
+      .then(() => {
+        // Show the +1 immediately
+        setPost(prev => prev && prev.id === postId ? { ...prev, views: (prev.views || 0) + 1 } : prev);
+      })
+      .catch((error) => console.error('Error incrementing view:', error));
+  }, [postId]);
 
-      incrementView();
-    }
-  }, [post, viewsIncremented]);
-
-  if (!post) {
+  if (status === 'loading') return <div className="min-h-screen pt-20"><Loading label="Loading article..." /></div>;
+  if (status === 'error') return <div className="min-h-screen pt-20"><LoadError message="Could not load this article right now." /></div>;
+  if (status === 'notfound' || !post) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-white text-xl">Loading article...</p>
+      <div className="min-h-screen pt-32 text-center">
+        <p className="text-slate-300 text-lg mb-6">This article has vanished — it may have been removed.</p>
+        <button onClick={() => navigate('/blog')} className="text-gold hover:text-white">Back to Blog</button>
       </div>
     );
   }
 
   const relatedPosts = allPosts
     .filter(p => p.id !== post.id && p.category === post.category)
+    .sort(byNewest)
     .slice(0, 2);
 
   return (
@@ -80,9 +88,9 @@ export function BlogDetailPage() {
         >
           {post.imageUrl && (
             <div className="h-96 overflow-hidden">
-              <img 
-                src={post.imageUrl} 
-                alt={post.title} 
+              <img
+                src={optimizedImage(post.imageUrl, 1000)}
+                alt={post.title}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -144,9 +152,10 @@ export function BlogDetailPage() {
                 >
                   {related.imageUrl && (
                     <div className="h-48 overflow-hidden">
-                      <img 
-                        src={related.imageUrl} 
-                        alt={related.title} 
+                      <img
+                        src={optimizedImage(related.imageUrl, 600)}
+                        alt={related.title}
+                        loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
                     </div>

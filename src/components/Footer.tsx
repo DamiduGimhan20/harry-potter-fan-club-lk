@@ -1,7 +1,8 @@
-import React from 'react';
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, Facebook, Twitter, Instagram, Mail , } from 'lucide-react';
-import { VisitorCounter } from './VisitorCounter';
+// Loaded separately so Firestore doesn't slow down the first screen.
+const VisitorCounter = lazy(() => import('./VisitorCounter').then(m => ({ default: m.VisitorCounter })));
 export function Footer() {
   return <footer className="bg-slate-900 border-t border-slate-800 pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -101,7 +102,7 @@ export function Footer() {
 
         <div className="border-t border-slate-800 pt-8 text-center">
             <div className="mt-8 mb-4">
-              <VisitorCounter />
+              <Suspense fallback={null}><VisitorCounter /></Suspense>
             </div>
           <p className="text-slate-500 text-xs">
             © {new Date().getFullYear()} Harry Potter Fan Club LK. All rights

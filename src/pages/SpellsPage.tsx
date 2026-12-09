@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { SpellCard } from '../components/SpellCard';
@@ -121,6 +122,7 @@ const SPELLS = [
 ];
 
 export function SpellsPage() {
+  usePageMeta('Spells & Charms', 'A complete list of Harry Potter spells, charms, curses and jinxes with their incantations and effects.');
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredSpells = SPELLS.filter(spell =>

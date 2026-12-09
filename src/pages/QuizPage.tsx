@@ -1,6 +1,7 @@
 // src/pages/QuizPage.tsx  (FULLY RESPONSIVE FOR MOBILE + TABLET)
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Wand2, RefreshCw, Trophy, MessageCircle, Facebook, Twitter, Link } from 'lucide-react';
 import { MagicalParticles } from '../components/MagicalParticles';
@@ -118,6 +119,7 @@ const QUESTIONS: Question[] = [
 ];
 
 export function QuizPage() {
+  usePageMeta('Sorting Hat Quiz', 'Take the Sorting Hat quiz and find out which Hogwarts house you belong to.');
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [scores, setScores] = useState<Record<string, number>>({
     Gryffindor: 0,

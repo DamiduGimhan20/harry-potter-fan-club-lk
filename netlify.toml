@@ -1,0 +1,6 @@
+# Build settings stay in the Netlify UI; this file only adds the options below.
+
+# Netlify Image CDN (/.netlify/images) may resize and convert images from these hosts.
+# Theory and blog images are uploaded to ImgBB; see optimizedImage() in src/lib/content.ts.
+[images]
+  remote_images = ["https://i\\.ibb\\.co/.*", "https://firebasestorage\\.googleapis\\.com/.*"]

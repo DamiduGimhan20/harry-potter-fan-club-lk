@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Wand2, Heart } from 'lucide-react';
 import { Spell } from '../types';
 import { db } from '../firebase';
 import { doc, updateDoc, increment, setDoc, getDoc } from 'firebase/firestore';
+import { hasLiked, markLiked } from '../lib/content';
 
 interface SpellCardProps {
   spell: Spell;
@@ -12,7 +13,7 @@ interface SpellCardProps {
 
 export function SpellCard({ spell, index }: SpellCardProps) {
   const [likes, setLikes] = useState(spell.likes || 0);
-  const [isLiked, setIsLiked] = useState(false);
+  const [isLiked, setIsLiked] = useState(() => hasLiked('spell', spell.id));
   const [isAnimating, setIsAnimating] = useState(false);
 
   const handleLike = async (e: React.MouseEvent) => {
@@ -42,6 +43,7 @@ export function SpellCard({ spell, index }: SpellCardProps) {
           likes: 1
         });
       }
+      markLiked('spell', spell.id);
     } catch (error) {
       console.error('Error liking spell:', error);
       // Revert on error

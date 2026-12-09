@@ -1,11 +1,12 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Heart, User, Calendar, ArrowRight } from 'lucide-react';
 import { Theory } from '../types';
 import { db } from '../firebase';
 import { doc, updateDoc, increment } from 'firebase/firestore';
+import { hasLiked, markLiked, optimizedImage } from '../lib/content';
 
 interface TheoryCardProps {
   theory: Theory;
@@ -14,7 +15,7 @@ interface TheoryCardProps {
 
 export function TheoryCard({ theory, index }: TheoryCardProps) {
   const [likes, setLikes] = useState(theory.likes || 0);
-  const [isLiked, setIsLiked] = useState(false);
+  const [isLiked, setIsLiked] = useState(() => hasLiked('theory', theory.id));
   const [isAnimating, setIsAnimating] = useState(false);
 
   const handleLike = async () => {
@@ -31,6 +32,7 @@ export function TheoryCard({ theory, index }: TheoryCardProps) {
       await updateDoc(theoryRef, {
         likes: increment(1)
       });
+      markLiked('theory', theory.id);
     } catch (error) {
       console.error('Error liking theory:', error);
       // If failed, revert UI
@@ -52,8 +54,10 @@ export function TheoryCard({ theory, index }: TheoryCardProps) {
         {theory.imageUrl && (
           <div className="h-48 overflow-hidden">
             <img
-              src={theory.imageUrl}
+              src={optimizedImage(theory.imageUrl, 600)}
               alt={theory.title}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent opacity-80" />

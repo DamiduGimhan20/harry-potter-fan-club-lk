@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, User, Calendar, ArrowRight, Tag, Heart } from 'lucide-react';
 import { BlogPost } from '../types';
 import { db } from '../firebase';
 import { doc, updateDoc, increment } from 'firebase/firestore';
+import { hasLiked, markLiked, optimizedImage } from '../lib/content';
 
 interface BlogCardProps {
   post: BlogPost;
@@ -12,9 +13,9 @@ interface BlogCardProps {
 }
 
 export function BlogCard({ post, index }: BlogCardProps) {
-  const [views, setViews] = useState(post.views || 0);
+  const views = post.views || 0;
   const [likes, setLikes] = useState(post.likes || 0);
-  const [isLiked, setIsLiked] = useState(false);
+  const [isLiked, setIsLiked] = useState(() => hasLiked('blog', post.id));
   const [isAnimating, setIsAnimating] = useState(false);
 
   const handleLike = async (e: React.MouseEvent) => {
@@ -33,6 +34,7 @@ export function BlogCard({ post, index }: BlogCardProps) {
       await updateDoc(postRef, {
         likes: increment(1)
       });
+      markLiked('blog', post.id);
     } catch (error) {
       console.error('Error liking post:', error);
       setLikes(likes);
@@ -53,8 +55,10 @@ export function BlogCard({ post, index }: BlogCardProps) {
         <div className="relative h-56 overflow-hidden">
           {post.imageUrl ? (
             <img
-              src={post.imageUrl}
+              src={optimizedImage(post.imageUrl, 600)}
               alt={post.title}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           ) : (
