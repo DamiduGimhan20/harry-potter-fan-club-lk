@@ -1,5 +1,6 @@
 // Small shared helpers for content pages.
 import type { SyntheticEvent } from 'react';
+import { MIRRORED_IMAGES } from '../data/mirroredImages';
 
 // Newest first. Dates are stored as "YYYY-MM-DD" strings, so string order is date order.
 export function byNewest<T extends { date?: string }>(a: T, b: T) {
@@ -26,12 +27,21 @@ export function markLiked(kind: LikeKind, id: string) {
   }
 }
 
+const mirrored = new Set(MIRRORED_IMAGES);
+
+// ImgBB images copied into public/images/uploads by `npm run mirror-images` are served from the site.
+function localCopy(url: string) {
+  return mirrored.has(url) ? `/images/uploads${new URL(url).pathname}` : url;
+}
+
 // Serve images resized to the size they're shown at, as WebP.
-// - The site's own images (/images/...) go through Netlify Image CDN.
-// - Uploaded images (ImgBB etc.) go through wsrv.nl, because ImgBB blocks Netlify's image CDN.
-// Pair with onError={imageFallback(url)} so a resizing outage falls back to the original image.
-export function optimizedImage(url: string | undefined, width: number) {
-  if (!url || import.meta.env.DEV) return url;
+// - The site's own images (/images/..., including mirrored uploads) go through Netlify Image CDN.
+// - Other uploaded images go through wsrv.nl, because ImgBB blocks Netlify's image CDN.
+// Pair with onError={imageFallback(url)} so any failure falls back to the original image.
+export function optimizedImage(original: string | undefined, width: number) {
+  if (!original) return original;
+  const url = localCopy(original);
+  if (import.meta.env.DEV) return url;
   if (url.startsWith('/') && !url.startsWith('//')) {
     return `/.netlify/images?url=${encodeURIComponent(url)}&w=${width}&fm=webp`;
   }

@@ -4,6 +4,9 @@
 // For those bots, this fills in the page's own title, description and image.
 // Normal visitors get the page untouched, with no extra delay.
 
+import { MIRRORED_IMAGES } from '../../src/data/mirroredImages.ts';
+
+const MIRRORED = new Set(MIRRORED_IMAGES);
 const PROJECT_ID = 'hp-fan-club-lk';
 // Public web API key (the same one the site ships in src/firebase.ts). Reads are allowed by Firestore rules.
 const API_KEY = 'AIzaSyAIr6yeCMrMMLswHRex_piykGzBTPN2LCg';
@@ -30,8 +33,10 @@ function setMeta(html: string, attr: 'name' | 'property', key: string, value: st
 }
 
 // 1200x630 JPEG is what WhatsApp and Facebook display best.
-// Uploaded images go through wsrv.nl (ImgBB blocks Netlify's image CDN); the site's own through Netlify.
-function previewImage(origin: string, imageUrl: string) {
+// The site's own images (and ImgBB images mirrored into it) go through Netlify Image CDN;
+// other uploads through wsrv.nl, because ImgBB blocks Netlify's image CDN.
+function previewImage(origin: string, original: string) {
+  const imageUrl = MIRRORED.has(original) ? `/images/uploads${new URL(original).pathname}` : original;
   if (/^https?:\/\//.test(imageUrl)) {
     return `https://wsrv.nl/?url=${encodeURIComponent(imageUrl)}&w=1200&h=630&fit=cover&output=jpg&q=80`;
   }
