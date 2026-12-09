@@ -7,7 +7,7 @@ import { useFirestore } from '../hooks/useFirestore';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { Character } from '../types';
 import { MagicalParticles } from '../components/MagicalParticles';
-import { optimizedImage } from '../lib/content';
+import { optimizedImage, imageFallback } from '../lib/content';
 
 // Hardcoded characters
 const HARDCODED_CHARACTERS: Record<string, Character> = {
@@ -167,6 +167,7 @@ export function CharacterDetailPage() {
             <div className="flex-shrink-0">
               <img 
                 src={optimizedImage(character.imageUrl, 800) || 'https://placehold.co/400x600?text=' + character.name.charAt(0)}
+                onError={imageFallback(character.imageUrl)}
                 alt={character.name} 
                 className="w-full max-w-sm h-auto rounded-xl shadow-2xl border border-gold/20"
               />

@@ -5,6 +5,12 @@ const DEFAULT_TITLE = document.title;
 const DEFAULT_DESCRIPTION =
   document.querySelector('meta[name="description"]')?.getAttribute('content') || '';
 
+// First `max` characters on one line, without cutting an emoji in half.
+function summary(text: string, max: number) {
+  const chars = Array.from(text.replace(/\s+/g, ' ').trim());
+  return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : chars.join('');
+}
+
 function setDescription(value: string) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', value);
 }
@@ -15,7 +21,7 @@ export function usePageMeta(title?: string, description?: string) {
   useEffect(() => {
     if (!title) return;
     document.title = `${title} | ${SITE}`;
-    setDescription(description ? description.replace(/\s+/g, ' ').trim().slice(0, 160) : DEFAULT_DESCRIPTION);
+    setDescription(description ? summary(description, 160) : DEFAULT_DESCRIPTION);
     return () => {
       document.title = DEFAULT_TITLE;
       setDescription(DEFAULT_DESCRIPTION);

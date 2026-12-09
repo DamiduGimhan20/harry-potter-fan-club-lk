@@ -12,7 +12,7 @@ import { doc, updateDoc, increment } from 'firebase/firestore';
 import { CommentSection } from '../components/CommentSection';
 import { ShareButtons } from '../components/ShareButtons';
 import { Loading, LoadError } from '../components/PageStatus';
-import { byNewest, optimizedImage } from '../lib/content';
+import { byNewest, optimizedImage, imageFallback } from '../lib/content';
 
 export function BlogDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -90,6 +90,7 @@ export function BlogDetailPage() {
             <div className="h-96 overflow-hidden">
               <img
                 src={optimizedImage(post.imageUrl, 1000)}
+                onError={imageFallback(post.imageUrl)}
                 alt={post.title}
                 className="w-full h-full object-cover"
               />
@@ -154,6 +155,7 @@ export function BlogDetailPage() {
                     <div className="h-48 overflow-hidden">
                       <img
                         src={optimizedImage(related.imageUrl, 600)}
+                        onError={imageFallback(related.imageUrl)}
                         alt={related.title}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"

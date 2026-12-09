@@ -10,7 +10,7 @@ import { MagicalParticles } from '../components/MagicalParticles';
 import { CommentSection } from '../components/CommentSection';
 import { ShareButtons } from '../components/ShareButtons';
 import { Loading, LoadError } from '../components/PageStatus';
-import { byNewest, optimizedImage } from '../lib/content';
+import { byNewest, optimizedImage, imageFallback } from '../lib/content';
 
 export function TheoryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -60,7 +60,7 @@ export function TheoryDetailPage() {
         </button>
 
         <motion.article initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-slate-800 p-8 rounded-xl border border-slate-700">
-          {theory.imageUrl && <img src={optimizedImage(theory.imageUrl, 1000)} alt={theory.title} className="w-full h-64 object-cover rounded-lg mb-6" />}
+          {theory.imageUrl && <img src={optimizedImage(theory.imageUrl, 1000)} onError={imageFallback(theory.imageUrl)} alt={theory.title} className="w-full h-64 object-cover rounded-lg mb-6" />}
           <h1 className="text-4xl font-bold text-white font-cinzel mb-4">{theory.title}</h1>
           <div className="flex items-center space-x-4 text-slate-400 mb-6">
             <span className="flex items-center"><User className="h-4 w-4 mr-1" /> {theory.author}</span>

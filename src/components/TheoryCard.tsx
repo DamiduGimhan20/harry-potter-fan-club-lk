@@ -6,7 +6,7 @@ import { Heart, User, Calendar, ArrowRight } from 'lucide-react';
 import { Theory } from '../types';
 import { db } from '../firebase';
 import { doc, updateDoc, increment } from 'firebase/firestore';
-import { hasLiked, markLiked, optimizedImage } from '../lib/content';
+import { hasLiked, markLiked, optimizedImage, imageFallback } from '../lib/content';
 
 interface TheoryCardProps {
   theory: Theory;
@@ -55,6 +55,7 @@ export function TheoryCard({ theory, index }: TheoryCardProps) {
           <div className="h-48 overflow-hidden">
             <img
               src={optimizedImage(theory.imageUrl, 600)}
+              onError={imageFallback(theory.imageUrl)}
               alt={theory.title}
               loading="lazy"
               decoding="async"

@@ -4,7 +4,7 @@ import { useFirestore } from '../hooks/useFirestore';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { Character } from '../types';
 import { MagicalParticles } from '../components/MagicalParticles';
-import { optimizedImage } from '../lib/content';
+import { optimizedImage, imageFallback } from '../lib/content';
 
 /* ================= HARDCODED CHARACTERS ================= */
 const HARDCODED_CHARACTERS: Character[] = [
@@ -159,6 +159,7 @@ export function CharactersPage() {
                 {char.imageUrl ? (
                   <img
                     src={optimizedImage(char.imageUrl, 500)}
+                    onError={imageFallback(char.imageUrl)}
                     alt={char.name}
                     loading="lazy"
                     decoding="async"

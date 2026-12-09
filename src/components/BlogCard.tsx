@@ -5,7 +5,7 @@ import { Eye, User, Calendar, ArrowRight, Tag, Heart } from 'lucide-react';
 import { BlogPost } from '../types';
 import { db } from '../firebase';
 import { doc, updateDoc, increment } from 'firebase/firestore';
-import { hasLiked, markLiked, optimizedImage } from '../lib/content';
+import { hasLiked, markLiked, optimizedImage, imageFallback } from '../lib/content';
 
 interface BlogCardProps {
   post: BlogPost;
@@ -56,6 +56,7 @@ export function BlogCard({ post, index }: BlogCardProps) {
           {post.imageUrl ? (
             <img
               src={optimizedImage(post.imageUrl, 600)}
+              onError={imageFallback(post.imageUrl)}
               alt={post.title}
               loading="lazy"
               decoding="async"

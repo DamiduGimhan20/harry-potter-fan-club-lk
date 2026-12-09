@@ -7,13 +7,18 @@
 const PROJECT_ID = 'hp-fan-club-lk';
 // Public web API key (the same one the site ships in src/firebase.ts). Reads are allowed by Firestore rules.
 const API_KEY = 'AIzaSyAIr6yeCMrMMLswHRex_piykGzBTPN2LCg';
-const CDN_HOSTS = ['i.ibb.co', 'firebasestorage.googleapis.com'];
 const BOTS = /bot|crawler|spider|facebookexternalhit|facebookcatalog|whatsapp|telegram|slack|discord|linkedin|pinterest|skype|embedly|vkshare|quora/i;
 
 type FirestoreFields = Record<string, { stringValue?: string } | undefined>;
 
 function escapeAttr(value: string) {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// First `max` characters on one line, without cutting an emoji in half.
+function summary(text: string, max: number) {
+  const chars = Array.from(text.replace(/\s+/g, ' ').trim());
+  return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : chars.join('');
 }
 
 function setMeta(html: string, attr: 'name' | 'property', key: string, value: string) {
@@ -24,17 +29,16 @@ function setMeta(html: string, attr: 'name' | 'property', key: string, value: st
     : html.replace('</head>', () => `  ${tag}\n</head>`);
 }
 
+// 1200x630 JPEG is what WhatsApp and Facebook display best.
+// Uploaded images go through wsrv.nl (ImgBB blocks Netlify's image CDN); the site's own through Netlify.
 function previewImage(origin: string, imageUrl: string) {
-  if (!imageUrl) return `${origin}/og-image.jpg`;
-  try {
-    if (CDN_HOSTS.includes(new URL(imageUrl).hostname)) {
-      // 1200x630 JPEG is what WhatsApp and Facebook display best.
-      return `${origin}/.netlify/images?url=${encodeURIComponent(imageUrl)}&w=1200&h=630&fit=cover&fm=jpg&q=80`;
-    }
-  } catch {
-    return `${origin}/og-image.jpg`;
+  if (/^https?:\/\//.test(imageUrl)) {
+    return `https://wsrv.nl/?url=${encodeURIComponent(imageUrl)}&w=1200&h=630&fit=cover&output=jpg&q=80`;
   }
-  return imageUrl;
+  if (imageUrl.startsWith('/') && !imageUrl.startsWith('//')) {
+    return `${origin}/.netlify/images?url=${encodeURIComponent(imageUrl)}&w=1200&h=630&fit=cover&fm=jpg&q=80`;
+  }
+  return `${origin}/og-image.jpg`;
 }
 
 export default async function linkPreview(request: Request, context: { next: () => Promise<Response> }) {
@@ -65,7 +69,7 @@ export default async function linkPreview(request: Request, context: { next: () 
   if (!title) return response;
 
   const fullTitle = `${title} | HP Fan Club LK`;
-  const description = text('content').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const description = summary(text('content'), 200);
   const image = previewImage(url.origin, text('imageUrl'));
   const pageUrl = `${url.origin}${url.pathname}`;
 
