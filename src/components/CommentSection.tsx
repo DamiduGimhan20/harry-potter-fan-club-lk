@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { MessageCircle, Send } from 'lucide-react';
+import { MessageCircle, Send, Trash2 } from 'lucide-react';
 import { db } from '../firebase';
-import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Comment } from '../types';
+import { useIsAdmin } from '../hooks/useIsAdmin';
 
 interface CommentSectionProps {
   parentId: string;
@@ -17,6 +18,18 @@ export function CommentSection({ parentId, parentType }: CommentSectionProps) {
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const isAdmin = useIsAdmin();
+  const parentCollection = parentType === 'theory' ? 'theories' : 'blogs';
+
+  const handleDelete = async (commentId: string) => {
+    if (!confirm('Delete this comment?')) return;
+    try {
+      await deleteDoc(doc(db, parentCollection, parentId, 'comments', commentId));
+    } catch (error) {
+      console.error('Error deleting comment:', error);
+      alert('Could not delete the comment.');
+    }
+  };
 
   useEffect(() => {
     const commentsRef = collection(db, parentType === 'theory' ? 'theories' : 'blogs', parentId, 'comments');
@@ -50,7 +63,7 @@ export function CommentSection({ parentId, parentType }: CommentSectionProps) {
         } as Comment;
       });
       setComments(loadedComments);
-    });
+    }, (error) => console.error('Error loading comments:', error));
 
     return () => unsub();
   }, [parentId, parentType]);
@@ -98,6 +111,7 @@ export function CommentSection({ parentId, parentType }: CommentSectionProps) {
             placeholder="Your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            maxLength={100}
             className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-gold transition-colors"
             required
           />
@@ -105,6 +119,7 @@ export function CommentSection({ parentId, parentType }: CommentSectionProps) {
             placeholder="Your message..."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            maxLength={2000}
             rows={4}
             className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-gold transition-colors resize-none"
             required
@@ -135,9 +150,21 @@ export function CommentSection({ parentId, parentType }: CommentSectionProps) {
             >
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-lg font-bold text-white">{comment.name}</h4>
-                <p className="text-sm text-slate-400">
-                  {comment.date}
-                </p>
+                <div className="flex items-center gap-3">
+                  <p className="text-sm text-slate-400">
+                    {comment.date}
+                  </p>
+                  {isAdmin && (
+                    <button
+                      onClick={() => handleDelete(comment.id)}
+                      className="text-red-400 hover:text-red-300"
+                      aria-label="Delete comment"
+                      title="Delete comment"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
               <p className="text-slate-300 leading-relaxed">{comment.message}</p>
             </motion.div>

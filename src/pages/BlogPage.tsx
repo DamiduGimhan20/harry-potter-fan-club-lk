@@ -1,20 +1,24 @@
 // src/pages/BlogPage.tsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BlogCard } from '../components/BlogCard';
 import { useFirestore } from '../hooks/useFirestore';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { BlogPost } from '../types';
 import { MagicalParticles } from '../components/MagicalParticles';
+import { Loading, LoadError } from '../components/PageStatus';
+import { byNewest } from '../lib/content';
 
 export function BlogPage() {
-  const { items: posts } = useFirestore<BlogPost>('blogs');
+  const { items: posts, loading, error } = useFirestore<BlogPost>('blogs');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  usePageMeta('The Daily Prophet', 'News, events, and magical happenings from the Sri Lankan wizarding community.');
 
   const categories = ['All', 'General', 'News', 'Events', 'Magic', 'Creatures'];
 
-  const filteredPosts = selectedCategory === 'All' 
-    ? posts 
-    : posts.filter(post => post.category === selectedCategory);
+  const filteredPosts = (selectedCategory === 'All'
+    ? [...posts]
+    : posts.filter(post => post.category === selectedCategory)).sort(byNewest);
 
   return (
     <div className="min-h-screen pt-20 pb-12 px-4 sm:px-6 lg:px-8 relative">
@@ -61,7 +65,10 @@ export function BlogPage() {
           ))}
         </div>
 
-        {filteredPosts.length === 0 && (
+        {loading && <Loading label="Fetching the latest Prophet..." />}
+        {error && <LoadError message="Could not load articles right now." />}
+
+        {!loading && !error && filteredPosts.length === 0 && (
           <div className="text-center py-20">
             <p className="text-slate-500 text-lg">
               No articles found in this category.

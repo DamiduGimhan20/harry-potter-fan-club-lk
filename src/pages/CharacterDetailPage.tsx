@@ -1,11 +1,13 @@
 // src/pages/CharacterDetailPage.tsx
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Shield, Wand2, BookOpen, Trophy, Quote } from 'lucide-react';
+import { ArrowLeft, Shield, BookOpen, Trophy, Quote } from 'lucide-react';
 import { useFirestore } from '../hooks/useFirestore';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { Character } from '../types';
 import { MagicalParticles } from '../components/MagicalParticles';
+import { optimizedImage, imageFallback } from '../lib/content';
 
 // Hardcoded characters
 const HARDCODED_CHARACTERS: Record<string, Character> = {
@@ -114,6 +116,7 @@ export function CharacterDetailPage() {
   const navigate = useNavigate();
   const { getSingle } = useFirestore<Character>('characters');
   const [character, setCharacter] = useState<Character | null>(null);
+  usePageMeta(character?.name, character?.description);
 
   useEffect(() => {
     const loadCharacter = async () => {
@@ -163,7 +166,8 @@ export function CharacterDetailPage() {
           <div className="flex flex-col md:flex-row gap-8">
             <div className="flex-shrink-0">
               <img 
-                src={character.imageUrl || 'https://placehold.co/400x600?text=' + character.name.charAt(0)} 
+                src={optimizedImage(character.imageUrl, 800) || 'https://placehold.co/400x600?text=' + character.name.charAt(0)}
+                onError={imageFallback(character.imageUrl)}
                 alt={character.name} 
                 className="w-full max-w-sm h-auto rounded-xl shadow-2xl border border-gold/20"
               />

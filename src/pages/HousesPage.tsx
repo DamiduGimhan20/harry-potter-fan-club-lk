@@ -1,5 +1,5 @@
 // src/pages/HousesPage.tsx
-import React from 'react';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Shield } from 'lucide-react';
@@ -49,6 +49,7 @@ const houses = [
 ];
 
 export function HousesPage() {
+  usePageMeta('Hogwarts Houses', 'Explore the four Hogwarts houses — Gryffindor, Hufflepuff, Ravenclaw and Slytherin — their founders, traits and common rooms.');
   return (
     <div className="min-h-screen pt-20 pb-12 px-4 relative">
       <MagicalParticles />

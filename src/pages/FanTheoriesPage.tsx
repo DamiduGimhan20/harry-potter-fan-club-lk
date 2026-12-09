@@ -1,20 +1,24 @@
 // src/pages/FanTheoriesPage.tsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { TheoryCard } from '../components/TheoryCard';
 import { useFirestore } from '../hooks/useFirestore';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { Theory } from '../types';
 import { MagicalParticles } from '../components/MagicalParticles';
+import { Loading, LoadError } from '../components/PageStatus';
+import { byNewest } from '../lib/content';
 
 export function FanTheoriesPage() {
-  const { items: theories } = useFirestore<Theory>('theories');
+  const { items: theories, loading, error } = useFirestore<Theory>('theories');
   const [searchTerm, setSearchTerm] = useState('');
+  usePageMeta('Fan Theories', 'Explore magical Harry Potter fan theories from the Sri Lankan Potterhead community.');
 
-  const filteredTheories = theories.filter(theory => 
+  const filteredTheories = theories.filter(theory =>
     theory.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     theory.content.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  ).sort(byNewest);
 
   return (
     <div className="min-h-screen pt-20 pb-12 px-4 relative">
@@ -42,8 +46,13 @@ export function FanTheoriesPage() {
           ))}
         </div>
 
-        {filteredTheories.length === 0 && (
-          <p className="text-center text-slate-500 mt-12 text-lg">No theories found. Be the first to add one!</p>
+        {loading && <Loading label="Summoning theories..." />}
+        {error && <LoadError message="Could not load theories right now." />}
+
+        {!loading && !error && filteredTheories.length === 0 && (
+          <p className="text-center text-slate-500 mt-12 text-lg">
+            {searchTerm ? 'No theories match your search.' : 'No theories yet.'}
+          </p>
         )}
       </div>
     </div>

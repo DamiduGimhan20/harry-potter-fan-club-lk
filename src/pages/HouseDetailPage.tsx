@@ -1,6 +1,6 @@
 // src/pages/HouseDetailPage.tsx  (FIXED – Crest Perfect on Mobile + Desktop)
 
-import React from 'react';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Shield, Users, Home, Sparkles } from 'lucide-react';
@@ -65,6 +65,7 @@ export function HouseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const house = id ? HOUSES_DATA[id as keyof typeof HOUSES_DATA] : null;
+  usePageMeta(house?.name, house?.description);
 
   if (!house) {
     return (

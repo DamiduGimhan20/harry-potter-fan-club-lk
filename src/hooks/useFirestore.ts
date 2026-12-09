@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
   onSnapshot,
@@ -14,8 +14,12 @@ import {
 import { db } from '../firebase';
 export function useFirestore<T extends { id?: string }>(collectionName: string) {
   const [items, setItems] = useState<T[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
+    setLoading(true);
+    setError(false);
     const unsub = onSnapshot(collection(db, collectionName), (snapshot) => {
       const data = snapshot.docs.map((docSnap: QueryDocumentSnapshot<DocumentData>) => {
         return {
@@ -24,25 +28,31 @@ export function useFirestore<T extends { id?: string }>(collectionName: string) 
         } as T;
       });
       setItems(data);
+      setLoading(false);
+    }, (err) => {
+      console.error(`Error loading ${collectionName}:`, err);
+      setError(true);
+      setLoading(false);
     });
 
     return () => unsub();
   }, [collectionName]);
 
-  const add = async (item: Omit<T, 'id'>) => {
+  const add = useCallback(async (item: Omit<T, 'id'>) => {
     await addDoc(collection(db, collectionName), item);
-  };
+  }, [collectionName]);
 
-  const update = async (id: string, item: Partial<Omit<T, 'id'>>) => {
+  const update = useCallback(async (id: string, item: Partial<Omit<T, 'id'>>) => {
     const docRef = doc(db, collectionName, id);
     await updateDoc(docRef, item);
-  };
+  }, [collectionName]);
 
-  const remove = async (id: string) => {
+  const remove = useCallback(async (id: string) => {
     await deleteDoc(doc(db, collectionName, id));
-  };
+  }, [collectionName]);
 
-  const getSingle = async (id: string): Promise<T | null> => {
+  // Stable across renders, so pages can safely list it as an effect dependency.
+  const getSingle = useCallback(async (id: string): Promise<T | null> => {
     const docRef = doc(db, collectionName, id);
     const docSnap: DocumentSnapshot<DocumentData> = await getDoc(docRef);
 
@@ -53,7 +63,7 @@ export function useFirestore<T extends { id?: string }>(collectionName: string) 
       } as T;
     }
     return null;
-  };
+  }, [collectionName]);
 
-  return { items, add, update, remove, getSingle };
+  return { items, loading, error, add, update, remove, getSingle };
 }

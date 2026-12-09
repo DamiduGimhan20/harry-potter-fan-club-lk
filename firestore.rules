@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// Public fan site: anyone can read content, but visitors can only
+// like (+1), add views (+1), post comments, and bump the visit counter.
+// Admins (signed in with Google, listed in the "admins" collection) can
+// add, edit and delete theories, blogs and characters, and delete comments.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function plusOne(field) {
+      return request.resource.data[field] == resource.data.get(field, 0) + 1;
+    }
+
+    function validComment() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'message', 'date', 'parentId', 'parentType'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.message is string && d.message.size() > 0 && d.message.size() <= 2000
+        && d.date == request.time;
+    }
+
+    // Admin list. Add a document whose ID is the user's UID (shown on /admin) in the console.
+    // Each signed-in user may only check their own entry; nobody can write here from the site.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /theories/{theoryId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (onlyChanged(['likes']) && plusOne('likes'));
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if validComment();
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /blogs/{blogId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+                    || (onlyChanged(['likes']) && plusOne('likes'))
+                    || (onlyChanged(['views']) && plusOne('views'));
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if validComment();
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /characters/{characterId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /spells/{spellId} {
+      allow read: if true;
+      allow create: if isAdmin()
+                    || (request.resource.data.keys().hasOnly(['name', 'incantation', 'type', 'effect', 'notes', 'likes'])
+                        && request.resource.data.likes == 1);
+      allow update: if isAdmin() || (onlyChanged(['likes']) && plusOne('likes'));
+      allow delete: if isAdmin();
+    }
+
+    match /siteStats/visitorCounter {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['currentMonth', 'count', 'lastReset'])
+                    && request.resource.data.count == 1;
+      allow update: if (onlyChanged(['count']) && plusOne('count'))
+                    || (onlyChanged(['currentMonth', 'count', 'lastReset'])
+                        && request.resource.data.count == 1
+                        && request.resource.data.currentMonth is string);
+    }
+  }
+}

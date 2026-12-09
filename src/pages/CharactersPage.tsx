@@ -1,9 +1,10 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useFirestore } from '../hooks/useFirestore';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { Character } from '../types';
 import { MagicalParticles } from '../components/MagicalParticles';
+import { optimizedImage, imageFallback } from '../lib/content';
 
 /* ================= HARDCODED CHARACTERS ================= */
 const HARDCODED_CHARACTERS: Character[] = [
@@ -113,6 +114,7 @@ const HARDCODED_CHARACTERS: Character[] = [
 export function CharactersPage() {
   const { items: firebaseCharacters } =
     useFirestore<Character>('characters');
+  usePageMeta('Witches & Wizards', 'Meet the legends who shaped the history of magic — Harry Potter characters, houses, wands and patronuses.');
 
   const allCharacters = [
     ...HARDCODED_CHARACTERS,
@@ -156,8 +158,11 @@ export function CharactersPage() {
               >
                 {char.imageUrl ? (
                   <img
-                    src={char.imageUrl}
+                    src={optimizedImage(char.imageUrl, 500)}
+                    onError={imageFallback(char.imageUrl)}
                     alt={char.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-500 sm:group-hover:scale-110"
                   />
                 ) : (
